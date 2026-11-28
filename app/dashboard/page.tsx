@@ -44,7 +44,7 @@ export default function DashboardPage() {
 
     const { data, error } = await supabase
       .from("public_aspirations")
-      .select("ticket_code,title,category,status,submitted_at,updated_at,public_progress,display_name")
+      .select("ticket_code,title,category,status,submitted_at,updated_at,public_progress")
       .order("submitted_at", { ascending: false });
 
     if (!error) {
@@ -238,11 +238,6 @@ export default function DashboardPage() {
                       {item.ticket_code}
                     </div>
 
-                    <div className="text-slate-500">
-                      Pengirim :
-                      {" "}
-                      {item.display_name}
-                    </div>
                   </div>
 
                   <span
@@ -282,15 +277,6 @@ export default function DashboardPage() {
                     Nomor Tiket
                   </div>
                   <div>{selected.ticket_code}</div>
-                </div>
-
-                <div>
-                  <div className="text-slate-400">
-                    Pengirim
-                  </div>
-                  <div>
-                    {selected.display_name}
-                  </div>
                 </div>
 
                 <div>
