@@ -38,9 +38,6 @@ button, .campus-nav a { min-height: 44px; }
 input, select, textarea { max-width: 100%; }
 .bg-slate-900 { background-image: linear-gradient(145deg, rgba(56,189,248,.045), rgba(129,140,248,.025)); }
 @media (max-width: 767px) {
- .campus-nav { width: 100%; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px; }
- .campus-nav a { display: flex; align-items: center; justify-content: center; text-align: center; padding: 8px 4px; font-size: 12px; }
- nav.sticky { position: relative; }
  input:not([type=checkbox]):not([type=radio]), select, textarea { font-size: 16px; }
  main .flex.justify-between.items-center { flex-wrap: wrap; gap: 12px; }
  main h1 { font-size: clamp(1.75rem, 7vw, 2.5rem); }
@@ -69,4 +66,4 @@ input, select, textarea { max-width: 100%; }
 @media(max-width:600px){.az-home{padding:16px 14px 40px;gap:32px}.az-hero{border-radius:22px;padding:22px 18px}.az-hero h1{font-size:clamp(36px,10vw,52px)}.az-actions>*{flex:1 1 140px}.az-visual{padding:14px}.az-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.az-stats{gap:8px}.az-stat{padding:12px;border-radius:15px}.az-stat span{font-size:11px}.az-services{grid-template-columns:1fr}.az-service{padding:20px}.az-trust{padding:22px}.az-section-head{flex-wrap:wrap}}
 
 /* Fakultas Teknik identity */
-.text-cyan-400,.text-cyan-300{color:#ffdd00!important}.bg-cyan-600,.bg-cyan-500{background-color:#ffdd00!important;color:#111827!important}.hover\\:bg-cyan-500:hover{background-color:#facc15!important}.from-cyan-400{--tw-gradient-from:#ffdd00!important}.to-blue-500{--tw-gradient-to:#f59e0b!important}.az-primary{color:#111827}.az-trust{background:linear-gradient(120deg,#182235,#30260d)}
+.text-cyan-400,.text-cyan-300{color:#ffdd00!important}.bg-cyan-600,.bg-cyan-500{background-color:#ffdd00!important;color:#111827!important}.hover\:bg-cyan-500:hover{background-color:#facc15!important}.from-cyan-400{--tw-gradient-from:#ffdd00!important}.to-blue-500{--tw-gradient-to:#f59e0b!important}.az-primary{color:#111827}.az-trust{background:linear-gradient(120deg,#182235,#30260d)}
