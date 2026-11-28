@@ -1,6 +1,7 @@
 import "./globals.css";
 import PwaRegister from "./pwa-register";
 import Link from "next/link";
+import Image from "next/image";
 import type { ReactNode } from "react";
 
 export const metadata = {
@@ -28,7 +29,7 @@ export default function RootLayout({
                 href="/"
                 className="flex items-center gap-2 font-bold text-xl"
               >
-                <span className="text-cyan-400 text-2xl">🎓</span>
+                <Image src="/aspirasianda-logo.png" alt="" width={36} height={36} className="rounded-md" unoptimized />
 
                 <span className="bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent">
                   AspirasiAnda
