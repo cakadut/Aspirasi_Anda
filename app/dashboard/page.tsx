@@ -277,8 +277,8 @@ export default function DashboardPage() {
                 onClick={() => setSelected(item)}
                 className="cursor-pointer bg-slate-900 border border-slate-800 rounded-3xl p-6 hover:border-cyan-500 hover:shadow-xl transition-all"
               >
-                <div className="flex flex-wrap justify-between gap-4">
-                  <div>
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 md:gap-4">
+                  <div className="min-w-0 break-words">
                     <h2 className="text-2xl font-bold">
                       {item.title}
                     </h2>
@@ -294,7 +294,7 @@ export default function DashboardPage() {
                   <span
                     className={`${badgeColor(
                       item.status
-                    )} px-4 py-2 rounded-full text-sm font-semibold h-fit`}
+                    )} justify-self-end whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold`}
                   >
                     {item.status}
                   </span>
