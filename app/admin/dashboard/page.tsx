@@ -3,16 +3,63 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
+type AdminMember = { user_id: string; email: string; is_super_admin: boolean; confirmed: boolean };
+
 export default function DashboardPage() {
   const [aspirasi, setAspirasi] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [email,setEmail]=useState("");
-  const [memberMessage,setMemberMessage]=useState("");
-  const [adding,setAdding]=useState(false);
-  async function addMember(e: React.FormEvent){e.preventDefault();setAdding(true);setMemberMessage("");try {const {error}=await supabase.rpc("admin_add_member",{p_email:email.trim()});setMemberMessage(error?error.message:"Administrator berhasil ditambahkan.");if(!error)setEmail("");}finally{setAdding(false);}}
+  const [email, setEmail] = useState("");
+  const [memberMessage, setMemberMessage] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const [currentUser, setCurrentUser] = useState<string | null>(null);
+  const [members, setMembers] = useState<AdminMember[]>([]);
+
+  async function loadMembers() {
+    const { data, error } = await supabase.rpc("admin_list_members");
+    if (error) {
+      setMemberMessage("Daftar administrator gagal dimuat.");
+      return;
+    }
+    setMembers(data || []);
+  }
+
+  async function addMember(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setAdding(true);
+    setMemberMessage("");
+    try {
+      const { data, error } = await supabase.functions.invoke("invite-admin", { body: { email: email.trim() } });
+      if (error) {
+        const details = error.context instanceof Response ? await error.context.json().catch(() => null) : null;
+        setMemberMessage(details?.message || "Undangan gagal diproses. Coba lagi.");
+        return;
+      }
+      setMemberMessage(data.message);
+      setEmail("");
+      await loadMembers();
+    } finally {
+      setAdding(false);
+    }
+  }
+
+  async function removeMember(member: AdminMember) {
+    if (!window.confirm(`Cabut akses admin untuk ${member.email}?`)) return;
+    setRemoving(member.user_id);
+    setMemberMessage("");
+    try {
+      const { error } = await supabase.rpc("admin_remove_member", { p_user_id: member.user_id });
+      setMemberMessage(error ? "Akses admin gagal dicabut." : "Akses admin sudah dicabut.");
+      await loadMembers();
+    } finally {
+      setRemoving(null);
+    }
+  }
 
   useEffect(() => {
-    loadData();
+    void loadData();
+    void loadMembers();
+    void supabase.auth.getSession().then(({ data }) => setCurrentUser(data.session?.user.id ?? null));
   }, []);
 
   async function loadData() {
@@ -123,7 +170,29 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        <form onSubmit={addMember} className="bg-slate-900 border border-slate-800 rounded-2xl p-5 mb-8 space-y-3"><h2 className="text-xl font-bold">Tambah administrator</h2><p className="text-slate-400 text-sm">Akun harus sudah dibuat dan dikonfirmasi di Supabase Authentication.</p><div className="flex flex-col sm:flex-row gap-3"><input type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="Email administrator" className="bg-slate-800 rounded-xl p-3 flex-1 min-w-0"/><button disabled={adding} className="bg-cyan-700 rounded-xl px-5 py-3">{adding?"Memproses...":"Tambah admin"}</button></div><p role="status">{memberMessage}</p></form>
+        <section className="mb-8 space-y-4 rounded-2xl border border-slate-800 bg-slate-900 p-5">
+          <h2 className="text-xl font-bold">Administrator</h2>
+          <form onSubmit={addMember} className="space-y-2">
+            <label htmlFor="invite-email" className="block">Email administrator</label>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <input id="invite-email" type="email" required value={email} onChange={event => setEmail(event.target.value)} className="min-w-0 flex-1 rounded-xl bg-slate-800 p-3" />
+              <button disabled={adding} className="rounded-xl bg-cyan-700 px-5 py-3">{adding ? "Memproses…" : "Tambah admin"}</button>
+            </div>
+          </form>
+          <p role="status" className="text-sm text-slate-300">{memberMessage}</p>
+          <ul className="divide-y divide-slate-800">
+            {members.map(member => <li key={member.user_id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+              <div className="min-w-0 break-all">
+                <div>{member.email}</div>
+                <div className="text-sm text-slate-400">{member.is_super_admin ? "Super Admin" : member.confirmed ? "Admin" : "Undangan menunggu konfirmasi"}</div>
+              </div>
+              {!member.is_super_admin && currentUser && currentUser !== member.user_id &&
+                <button type="button" disabled={removing !== null} onClick={() => removeMember(member)} className="rounded-lg border border-red-500/40 px-3 py-2 text-red-300">
+                  {removing === member.user_id ? "Memproses…" : "Cabut akses"}
+                </button>}
+            </li>)}
+          </ul>
+        </section>
         {loading ? (
           <div className="bg-slate-900 rounded-2xl p-6">
             Memuat data...
