@@ -10,10 +10,37 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("SEMUA");
+  const [lastTicket, setLastTicket] = useState<{ code: string; status?: string } | null>(null);
   const [selected, setSelected] = useState<any>(null);
 
   useEffect(() => {
     loadData();
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadLastTicket() {
+      try {
+        const code = window.sessionStorage.getItem("aspirasianda:last-ticket");
+        if (!code) return;
+
+        setLastTicket({ code });
+        const { data, error } = await supabase
+          .rpc("track_aspiration_public", { p_ticket_code: code })
+          .abortSignal(controller.signal)
+          .maybeSingle<{ status: string }>();
+
+        if (!controller.signal.aborted && !error && data) {
+          setLastTicket({ code, status: data.status });
+        }
+      } catch {
+        // Tracking remains available through the dashboard's main link.
+      }
+    }
+
+    void loadLastTicket();
+    return () => controller.abort();
   }, []);
 
   useEffect(() => {
@@ -111,6 +138,26 @@ export default function DashboardPage() {
             Baru mengirim aspirasi? <Link href="/tracking" className="text-cyan-300 underline">Lacak dengan nomor tiket</Link>.
           </p>
         </div>
+
+        {lastTicket && (
+          <section className="mb-8 rounded-3xl border border-cyan-900 bg-slate-900 p-5" aria-labelledby="last-ticket-title">
+            <h2 id="last-ticket-title" className="text-lg font-semibold">Tiket terakhir Anda</h2>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <span className="font-bold">{lastTicket.code}</span>
+              {lastTicket.status && (
+                <span className={`${badgeColor(lastTicket.status)} rounded-full px-3 py-1 text-sm font-semibold capitalize`}>
+                  {lastTicket.status}
+                </span>
+              )}
+              <Link href={{ pathname: "/tracking", query: { tiket: lastTicket.code } }} className="text-cyan-300 underline">
+                Lacak tiket
+              </Link>
+            </div>
+            {lastTicket.status === "submit" && (
+              <p className="mt-2 text-sm text-slate-300">Aspirasi sudah tersimpan dan menunggu peninjauan admin.</p>
+            )}
+          </section>
+        )}
 
         {/* Statistik */}
 

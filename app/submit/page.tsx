@@ -49,6 +49,12 @@ export default function SubmitPage() {
         return;
       }
 
+      try {
+        window.sessionStorage.setItem("aspirasianda:last-ticket", ticketNo);
+      } catch {
+        // The receipt and tracking link also work when browser storage is unavailable.
+      }
+
       setReceipt(ticketNo);
       setForm({
         nama: "",
@@ -87,7 +93,8 @@ export default function SubmitPage() {
             <section className="space-y-4 text-white" aria-labelledby="receipt-title">
               <div role="status">
                 <h2 id="receipt-title" className="text-2xl font-bold text-emerald-300">Aspirasi berhasil dikirim</h2>
-                <p className="mt-3 text-slate-300">Simpan nomor tiket Anda.</p>
+                <p className="mt-3 font-semibold text-cyan-300">Status Submit</p>
+                <p className="mt-1 text-slate-300">Aspirasi sudah tersimpan dan menunggu peninjauan admin. Simpan nomor tiket Anda.</p>
                 <p className="mt-1 text-2xl font-bold">{receipt}</p>
               </div>
               <p className="text-slate-300">Anda bisa langsung melacak tiket ini. Aspirasi akan muncul di Dashboard Publik setelah dipublikasikan oleh admin.</p>
