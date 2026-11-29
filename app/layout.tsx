@@ -36,8 +36,8 @@ export default function RootLayout({
               Sistem Aspirasi Mahasiswa Fakultas Teknik
             </p>
 
-            <p className="text-slate-500 text-sm mt-3">
-              Aspirasi • Kritik • Saran • Monitoring Aspirasi Mahasiswa
+            <p className="text-slate-400 text-sm mt-3">
+              Berawal dari gagasan kampanye MPM Fakultas Teknik pada 15 November 2026.
             </p>
 
             <p className="text-slate-600 text-sm mt-4">
