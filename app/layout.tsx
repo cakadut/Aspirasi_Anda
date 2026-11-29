@@ -37,7 +37,7 @@ export default function RootLayout({
             </p>
 
             <p className="text-slate-400 text-sm mt-3">
-              Berawal dari gagasan kampanye MPM Fakultas Teknik pada 15 November 2026.
+              program cafrak #4 PI @31oct26
             </p>
 
             <p className="text-slate-600 text-sm mt-4">
