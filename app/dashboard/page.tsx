@@ -228,19 +228,19 @@ export default function DashboardPage() {
                 Semua Status
               </option>
               <option value="submit">
-                submit
+                Submit
               </option>
               <option value="diproses">
-                diproses
+                Diproses
               </option>
               <option value="diterima">
-                DITERIMA
+                Diterima
               </option>
               <option value="selesai">
-                selesai
+                Selesai
               </option>
               <option value="ditolak">
-                ditolak
+                Ditolak
               </option>
             </select>
           </div>
