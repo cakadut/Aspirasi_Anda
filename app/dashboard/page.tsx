@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { formatSubmittedAt } from "@/lib/format-submitted-at";
 import { supabase } from "@/lib/supabase";
 
 export default function DashboardPage() {
@@ -335,9 +336,7 @@ export default function DashboardPage() {
                     Tanggal
                   </div>
                   <div>
-                    {new Date(
-                      selected.submitted_at
-                    ).toLocaleString("id-ID")}
+                    {formatSubmittedAt(selected.submitted_at)}
                   </div>
                 </div>
 

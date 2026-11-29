@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { formatSubmittedAt } from "@/lib/format-submitted-at";
 import { supabase } from "@/lib/supabase";
 
 export default function TrackingPage() {
@@ -164,9 +165,7 @@ function TrackingForm() {
                     </p>
 
                     <p>
-                      {new Date(
-                        result.submitted_at
-                      ).toLocaleString("id-ID")}
+                      {formatSubmittedAt(result.submitted_at)}
                     </p>
                   </div>
                 </div>
