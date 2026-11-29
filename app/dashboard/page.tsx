@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
@@ -104,7 +105,10 @@ export default function DashboardPage() {
           </h1>
 
           <p className="text-slate-400 mt-3">
-            Aspirasi Publik Mahasiswa Fakultas Teknik
+            Aspirasi yang sudah dipublikasikan oleh admin Fakultas Teknik.
+          </p>
+          <p className="mt-2 text-slate-400">
+            Baru mengirim aspirasi? <Link href="/tracking" className="text-cyan-300 underline">Lacak dengan nomor tiket</Link>.
           </p>
         </div>
 

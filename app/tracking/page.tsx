@@ -1,30 +1,74 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 
 export default function TrackingPage() {
-  const [ticket, setTicket] = useState("");
-  const [result, setResult] = useState<any>(null);
-  const [loading, setLoading] = useState(false);
-  const [searched,setSearched]=useState(false);
+  return (
+    <Suspense fallback={<p className="p-6">Memuat pelacakan tiket...</p>}>
+      <TrackingForm />
+    </Suspense>
+  );
+}
 
-  const handleSearch = async () => {
-    if (!ticket) return;
+function TrackingForm() {
+  const router = useRouter();
+  const code = useSearchParams().get("tiket")?.trim() || "";
+  const [ticket, setTicket] = useState(code);
+  const [attempt, setAttempt] = useState(0);
+  const [lookup, setLookup] = useState<{
+    code: string;
+    attempt: number;
+    result: {
+      ticket_code: string;
+      status: string;
+      category: string | null;
+      submitted_at: string;
+      title: string;
+      public_progress: string | null;
+    } | null;
+    error: boolean;
+  } | null>(null);
 
-    setLoading(true); setSearched(true);
+  useEffect(() => {
+    if (!code) return;
 
-    const { data, error } = await supabase
-      .rpc("track_aspiration_public", {p_ticket_code:ticket.trim()}).maybeSingle();
+    const controller = new AbortController();
+    async function loadTicket() {
+      try {
+        const { data, error } = await supabase
+          .rpc("track_aspiration_public", { p_ticket_code: code })
+          .abortSignal(controller.signal)
+          .maybeSingle<NonNullable<NonNullable<typeof lookup>["result"]>>();
 
-    if (error) {
-      setResult(null);
-    } else {
-      setResult(data);
+        if (!controller.signal.aborted) {
+          setLookup({ code, attempt, result: data, error: Boolean(error) });
+        }
+      } catch {
+        if (!controller.signal.aborted) {
+          setLookup({ code, attempt, result: null, error: true });
+        }
+      }
     }
+    void loadTicket();
+    return () => controller.abort();
+  }, [code, attempt]);
 
-    setLoading(false);
-  };
+  const current = lookup?.code === code && lookup.attempt === attempt ? lookup : null;
+  const loading = Boolean(code) && !current;
+  const result = current?.result;
+
+  function handleSearch(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const value = ticket.trim();
+    if (!value) return;
+    if (value === code) {
+      setAttempt((previous) => previous + 1);
+    } else {
+      router.replace(`/tracking?tiket=${encodeURIComponent(value)}`);
+    }
+  }
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -55,8 +99,10 @@ export default function TrackingPage() {
         </div>
 
         <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 md:p-8 shadow-2xl">
-          <div className="flex flex-col md:flex-row gap-3">
+          <form onSubmit={handleSearch} className="flex flex-col md:flex-row gap-3">
             <input
+              aria-label="Nomor tiket"
+              required
               value={ticket}
               onChange={(e) => setTicket(e.target.value)}
               placeholder="Contoh: 20261123-92745"
@@ -64,16 +110,17 @@ export default function TrackingPage() {
             />
 
             <button
-              onClick={handleSearch}
+              type="submit"
+              disabled={loading}
               className="bg-gradient-to-r from-blue-600 to-cyan-500 px-8 py-4 rounded-xl font-bold hover:opacity-90 transition"
             >
               {loading ? "Mencari..." : "🔍 Cari Tiket"}
             </button>
-          </div>
+          </form>
 
-          {!loading && searched && !result && (
+          {current && !result && (
             <div className="mt-6 bg-red-500/10 border border-red-500/30 text-red-300 rounded-xl p-4">
-              Nomor tiket tidak ditemukan.
+              {current.error ? "Pelacakan gagal dimuat. Silakan coba lagi." : "Nomor tiket tidak ditemukan."}
             </div>
           )}
 
@@ -108,7 +155,7 @@ export default function TrackingPage() {
                       Kategori
                     </p>
 
-                    <p>{result.category}</p>
+                    <p>{result.category || "Menunggu publikasi"}</p>
                   </div>
 
                   <div>

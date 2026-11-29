@@ -1,10 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
 export default function SubmitPage() {
   const [loading, setLoading] = useState(false);
+  const [receipt, setReceipt] = useState("");
+  const [submitMessage, setSubmitMessage] = useState("");
   const [categories, setCategories] = useState<string[]>([]);
   useEffect(() => { supabase.from("categories").select("name").eq("is_active", true).order("name").then(({data,error}) => { if(error) alert("Kategori gagal dimuat"); else setCategories((data || []).map(x => x.name)); }); }, []);
 
@@ -25,37 +28,44 @@ export default function SubmitPage() {
     e.preventDefault();
 
     setLoading(true);
+    setSubmitMessage("");
 
     try {
-      const { data, error } = await supabase.rpc("submit_aspiration_with_visibility", { p_student_name: form.nama, p_student_number: form.npm, p_faculty_program: form.jurusan, p_category: form.kategori, p_title: form.judul, p_description: form.isi_aspirasi, p_show_name: form.showName });
+      const { data, error } = await supabase.rpc("submit_aspiration_with_visibility", {
+        p_student_name: form.nama,
+        p_student_number: form.npm,
+        p_faculty_program: form.jurusan,
+        p_category: form.kategori,
+        p_title: form.judul,
+        p_description: form.isi_aspirasi,
+        p_show_name: form.showName,
+      });
+
+      if (error) throw error;
+
       const ticketNo = data?.[0]?.ticket_code;
-
-      if (error) {
-        console.error(error);
-        alert("Gagal menyimpan aspirasi");
-      } else {
-        alert(
-          `Aspirasi berhasil dikirim.\n\nNomor Tiket:\n${ticketNo}`
-        );
-
-        setForm({
-          nama: "",
-          npm: "",
-          kategori: "",
-          jurusan: "",
-          judul: "",
-          isi_aspirasi: "",
-          showName: false,
-        });
-
-
+      if (!ticketNo) {
+        setSubmitMessage("Nomor tiket belum tersedia. Hubungi admin untuk memastikan kiriman Anda sebelum mencoba lagi.");
+        return;
       }
+
+      setReceipt(ticketNo);
+      setForm({
+        nama: "",
+        npm: "",
+        kategori: "",
+        jurusan: "",
+        judul: "",
+        isi_aspirasi: "",
+        showName: false,
+      });
+      window.scrollTo(0, 0);
     } catch (err) {
       console.error(err);
-      alert("Terjadi kesalahan saat mengirim aspirasi");
+      setSubmitMessage("Pengiriman belum bisa dikonfirmasi. Periksa koneksi atau hubungi admin sebelum mengirim ulang.");
+    } finally {
+      setLoading(false);
     }
-
-    setLoading(false);
   };
 
   return (
@@ -73,6 +83,20 @@ export default function SubmitPage() {
         </div>
 
         <div className="bg-slate-900 border border-slate-800 rounded-3xl p-8 shadow-2xl">
+          {receipt ? (
+            <section className="space-y-4 text-white" aria-labelledby="receipt-title">
+              <div role="status">
+                <h2 id="receipt-title" className="text-2xl font-bold text-emerald-300">Aspirasi berhasil dikirim</h2>
+                <p className="mt-3 text-slate-300">Simpan nomor tiket Anda.</p>
+                <p className="mt-1 text-2xl font-bold">{receipt}</p>
+              </div>
+              <p className="text-slate-300">Anda bisa langsung melacak tiket ini. Aspirasi akan muncul di Dashboard Publik setelah dipublikasikan oleh admin.</p>
+              <div className="flex flex-wrap items-center gap-4">
+                <Link href={{ pathname: "/tracking", query: { tiket: receipt } }} className="rounded-xl bg-blue-600 px-5 py-3 font-semibold">Lacak tiket</Link>
+                <button type="button" onClick={() => setReceipt("")} className="rounded-xl border border-slate-600 px-5 py-3">Kirim aspirasi lain</button>
+              </div>
+            </section>
+          ) : (
           <form
             onSubmit={handleSubmit}
             className="space-y-5"
@@ -193,6 +217,8 @@ export default function SubmitPage() {
               </label>
             </fieldset>
 
+            {submitMessage && <p role="alert" className="text-red-300">{submitMessage}</p>}
+
             <button
               type="submit"
               disabled={loading}
@@ -203,6 +229,7 @@ export default function SubmitPage() {
                 : "🚀 Kirim Aspirasi"}
             </button>
           </form>
+          )}
         </div>
       </div>
     </main>
