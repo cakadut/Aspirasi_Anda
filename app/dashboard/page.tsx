@@ -44,7 +44,7 @@ export default function DashboardPage() {
 
     const { data, error } = await supabase
       .from("public_aspirations")
-      .select("ticket_code,title,category,status,submitted_at,updated_at,public_progress,description")
+      .select("ticket_code,title,category,status,submitted_at,updated_at,public_progress,display_name,faculty_program,description")
       .order("submitted_at", { ascending: false });
 
     if (!error) {
@@ -297,7 +297,15 @@ export default function DashboardPage() {
                   <div>{selected.title}</div>
                 </div>
 
+                <div>
+                  <div className="text-slate-400">Pelapor</div>
+                  <div>{selected.display_name}</div>
+                </div>
 
+                <div>
+                  <div className="text-slate-400">Jurusan</div>
+                  <div>{selected.faculty_program || "—"}</div>
+                </div>
 
                 <div>
                   <div className="text-slate-400">Isi aspirasi</div>
