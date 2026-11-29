@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
@@ -232,6 +233,8 @@ export default function DashboardPage() {
                       {item.description}
                     </div>
 
+                    <AspirationPhoto aspirationId={item.id} />
+
                     {item.private_admin_note && (
                       <div className="mt-4 bg-slate-700 rounded-xl p-4">
                         <div className="font-semibold mb-2">
@@ -265,5 +268,42 @@ export default function DashboardPage() {
         )}
       </div>
     </main>
+  );
+}
+
+function AspirationPhoto({ aspirationId }: { aspirationId: string }) {
+  const [loading, setLoading] = useState(false);
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [message, setMessage] = useState("");
+
+  async function openPhoto() {
+    setLoading(true);
+    setMessage("");
+    try {
+      const { data, error } = await supabase.rpc("admin_get_aspiration_photo", { p_id: aspirationId });
+      if (error) throw error;
+      if (data) setPhoto(data);
+      else setMessage("Tidak ada foto pada tiket ini.");
+    } catch {
+      setMessage("Foto gagal dimuat. Silakan coba lagi.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="mt-4">
+      {photo ? (
+        <>
+          <button type="button" onClick={() => setPhoto(null)} className="text-cyan-300 underline">Tutup foto</button>
+          <Image src={`data:image/jpeg;base64,${photo}`} alt="Foto lampiran aspirasi" width={1280} height={1280} unoptimized className="mt-2 max-h-[70vh] w-auto max-w-full rounded-xl object-contain" />
+        </>
+      ) : (
+        <button type="button" disabled={loading} onClick={openPhoto} className="text-cyan-300 underline">
+          {loading ? "Memuat foto…" : "Lihat foto lampiran"}
+        </button>
+      )}
+      {message && <p role="status" className="mt-2 text-sm text-slate-300">{message}</p>}
+    </div>
   );
 }

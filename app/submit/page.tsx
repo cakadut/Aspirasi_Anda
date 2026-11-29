@@ -1,11 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { prepareAspirationPhoto } from "@/lib/prepare-aspiration-photo";
 import { supabase } from "@/lib/supabase";
 
 export default function SubmitPage() {
   const [loading, setLoading] = useState(false);
+  const photoInput = useRef<HTMLInputElement>(null);
+  const [photo, setPhoto] = useState("");
+  const [preparingPhoto, setPreparingPhoto] = useState(false);
+  const [photoError, setPhotoError] = useState("");
   const [receipt, setReceipt] = useState("");
   const [submitMessage, setSubmitMessage] = useState("");
   const [categories, setCategories] = useState<string[]>([]);
@@ -22,16 +27,35 @@ export default function SubmitPage() {
   });
 
 
+  async function selectPhoto(event: React.ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    setPhoto("");
+    setPhotoError("");
+    if (!file) return;
+
+    setPreparingPhoto(true);
+    try {
+      setPhoto(await prepareAspirationPhoto(file));
+    } catch {
+      input.value = "";
+      setPhotoError("Foto tidak bisa diproses. Pilih foto JPG, PNG, atau WebP lain.");
+    } finally {
+      setPreparingPhoto(false);
+    }
+  }
+
   const handleSubmit = async (
     e: React.FormEvent<HTMLFormElement>
   ) => {
     e.preventDefault();
+    if (loading || preparingPhoto || photoError) return;
 
     setLoading(true);
     setSubmitMessage("");
 
     try {
-      const { data, error } = await supabase.rpc("submit_aspiration_with_visibility", {
+      const details = {
         p_student_name: form.nama,
         p_student_number: form.npm,
         p_faculty_program: form.jurusan,
@@ -39,7 +63,10 @@ export default function SubmitPage() {
         p_title: form.judul,
         p_description: form.isi_aspirasi,
         p_show_name: form.showName,
-      });
+      };
+      const { data, error } = photo
+        ? await supabase.rpc("submit_aspiration_with_photo", { ...details, p_photo_base64: photo })
+        : await supabase.rpc("submit_aspiration_with_visibility", details);
 
       if (error) throw error;
 
@@ -56,6 +83,7 @@ export default function SubmitPage() {
       }
 
       setReceipt(ticketNo);
+      setPhoto("");
       setForm({
         nama: "",
         npm: "",
@@ -212,6 +240,37 @@ export default function SubmitPage() {
               />
             </div>
 
+            <div>
+              <label htmlFor="aspiration-photo" className="block text-slate-300 mb-2">Foto (opsional)</label>
+              <input
+                ref={photoInput}
+                id="aspiration-photo"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                disabled={loading || preparingPhoto}
+                onChange={selectPhoto}
+                aria-describedby="photo-help"
+                className="w-full rounded-xl border border-slate-700 bg-slate-800 p-3 text-white"
+              />
+              <p id="photo-help" className="mt-2 text-sm text-slate-400">Satu foto JPG, PNG, atau WebP. Foto diperkecil otomatis hingga maksimal 500 KB dan hanya dapat dilihat oleh admin.</p>
+              {preparingPhoto && <p role="status" className="mt-2 text-slate-300">Memproses foto…</p>}
+              {photo && (
+                <div className="mt-2 flex flex-wrap gap-3">
+                  <p role="status" className="text-emerald-300">Foto siap dilampirkan.</p>
+                  <button type="button" disabled={loading} onClick={() => {
+                    setPhoto("");
+                    if (photoInput.current) photoInput.current.value = "";
+                  }} className="text-cyan-300 underline">Lepas foto</button>
+                </div>
+              )}
+              {photoError && (
+                <div className="mt-2">
+                  <p role="alert" className="text-red-300">{photoError}</p>
+                  <button type="button" onClick={() => setPhotoError("")} className="text-cyan-300 underline">Lanjut tanpa foto</button>
+                </div>
+              )}
+            </div>
+
             <fieldset className="space-y-2 text-slate-300">
               <legend className="mb-2">Nama pada dashboard publik</legend>
               <label className="flex items-center gap-2">
@@ -228,7 +287,7 @@ export default function SubmitPage() {
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || preparingPhoto || Boolean(photoError)}
               className="w-full bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-bold py-4 rounded-xl shadow-xl hover:opacity-90 transition"
             >
               {loading
