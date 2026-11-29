@@ -15,7 +15,6 @@ export default function SubmitPage() {
     jurusan: "",
     judul: "",
     isi_aspirasi: "",
-    showName: false,
   });
 
 
@@ -27,7 +26,7 @@ export default function SubmitPage() {
     setLoading(true);
 
     try {
-      const { data, error } = await supabase.rpc("submit_aspiration_with_visibility", { p_student_name: form.nama, p_student_number: form.npm, p_faculty_program: form.jurusan, p_category: form.kategori, p_title: form.judul, p_description: form.isi_aspirasi, p_show_name: form.showName });
+      const { data, error } = await supabase.rpc("submit_aspiration_with_visibility", { p_student_name: form.nama, p_student_number: form.npm, p_faculty_program: form.jurusan, p_category: form.kategori, p_title: form.judul, p_description: form.isi_aspirasi, p_show_name: false });
       const ticketNo = data?.[0]?.ticket_code;
 
       if (error) {
@@ -45,7 +44,6 @@ export default function SubmitPage() {
           jurusan: "",
           judul: "",
           isi_aspirasi: "",
-          showName: false,
         });
 
 
@@ -100,7 +98,7 @@ export default function SubmitPage() {
             <div>
               <label className="block text-slate-300 mb-2">No. NPM *</label>
               <input type="text" inputMode="numeric" pattern="[0-9]{4,40}" required value={form.npm} onChange={e => setForm({...form,npm:e.target.value})} className="w-full bg-slate-800 border border-slate-700 text-white p-3 rounded-xl" placeholder="Nomor Pokok Mahasiswa" />
-              <p className="text-slate-400 text-sm mt-2">NPM hanya dapat dilihat oleh admin. Jurusan tampil setelah aspirasi dipublikasikan.</p>
+              <p className="text-slate-400 text-sm mt-2">Nama, NPM, dan jurusan hanya dapat dilihat oleh admin.</p>
             </div>
             <div>
               <label className="block text-slate-300 mb-2">Kategori *</label>
@@ -181,17 +179,6 @@ export default function SubmitPage() {
               />
             </div>
 
-            <fieldset className="space-y-2 text-slate-300">
-              <legend className="mb-2">Nama pada dashboard publik</legend>
-              <label className="flex items-center gap-2">
-                <input type="radio" name="publicName" checked={!form.showName} onChange={() => setForm({ ...form, showName: false })} />
-                Tampilkan sebagai Anonim
-              </label>
-              <label className="flex items-center gap-2">
-                <input type="radio" name="publicName" checked={form.showName} onChange={() => setForm({ ...form, showName: true })} />
-                Saya bersedia nama saya ditampilkan
-              </label>
-            </fieldset>
 
             <button
               type="submit"
