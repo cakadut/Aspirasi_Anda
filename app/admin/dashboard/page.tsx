@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
-type AdminMember = { user_id: string; email: string; is_super_admin: boolean; confirmed: boolean };
+type AdminMember = { user_id: string; email: string; is_super_admin: boolean; confirmed: boolean; is_active: boolean };
 
 export default function DashboardPage() {
   const [aspirasi, setAspirasi] = useState<any[]>([]);
@@ -11,7 +11,7 @@ export default function DashboardPage() {
   const [email, setEmail] = useState("");
   const [memberMessage, setMemberMessage] = useState("");
   const [adding, setAdding] = useState(false);
-  const [removing, setRemoving] = useState<string | null>(null);
+  const [changingStatus, setChangingStatus] = useState<string | null>(null);
   const [currentUser, setCurrentUser] = useState<string | null>(null);
   const [members, setMembers] = useState<AdminMember[]>([]);
 
@@ -43,16 +43,17 @@ export default function DashboardPage() {
     }
   }
 
-  async function removeMember(member: AdminMember) {
-    if (!window.confirm(`Cabut akses admin untuk ${member.email}?`)) return;
-    setRemoving(member.user_id);
+  async function changeStatus(member: AdminMember) {
+    const active = !member.is_active;
+    if (!window.confirm(`${active ? "Aktifkan" : "Nonaktifkan"} akun ${member.email}?`)) return;
+    setChangingStatus(member.user_id);
     setMemberMessage("");
     try {
-      const { error } = await supabase.rpc("admin_remove_member", { p_user_id: member.user_id });
-      setMemberMessage(error ? "Akses admin gagal dicabut." : "Akses admin sudah dicabut.");
+      const { data, error } = await supabase.rpc("admin_set_member_active", { p_user_id: member.user_id, p_active: active });
+      setMemberMessage(error || !data ? "Status admin gagal diubah." : active ? "Akun admin diaktifkan." : "Akun admin dinonaktifkan.");
       await loadMembers();
     } finally {
-      setRemoving(null);
+      setChangingStatus(null);
     }
   }
 
@@ -184,11 +185,11 @@ export default function DashboardPage() {
             {members.map(member => <li key={member.user_id} className="flex flex-wrap items-center justify-between gap-3 py-3">
               <div className="min-w-0 break-all">
                 <div>{member.email}</div>
-                <div className="text-sm text-slate-400">{member.is_super_admin ? "Super Admin" : member.confirmed ? "Admin" : "Undangan menunggu konfirmasi"}</div>
+                <div className="text-sm text-slate-400">{member.is_super_admin ? "Super Admin" : !member.is_active ? "Admin · Nonaktif" : member.confirmed ? "Admin · Aktif" : "Undangan menunggu konfirmasi"}</div>
               </div>
-              {!member.is_super_admin && currentUser && currentUser !== member.user_id &&
-                <button type="button" disabled={removing !== null} onClick={() => removeMember(member)} className="rounded-lg border border-red-500/40 px-3 py-2 text-red-300">
-                  {removing === member.user_id ? "Memproses…" : "Cabut akses"}
+              {!member.is_super_admin && members.some(actor => actor.user_id === currentUser && actor.is_super_admin) &&
+                <button type="button" disabled={changingStatus !== null} onClick={() => changeStatus(member)} className="rounded-lg border border-red-500/40 px-3 py-2 text-red-300">
+                  {changingStatus === member.user_id ? "Memproses…" : member.is_active ? "Nonaktifkan" : "Aktifkan"}
                 </button>}
             </li>)}
           </ul>

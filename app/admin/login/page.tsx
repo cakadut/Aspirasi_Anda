@@ -9,11 +9,22 @@ export default function LoginPage() {
 
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [resetMode, setResetMode] = useState(false);
+  const [resetMessage, setResetMessage] = useState("");
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
 
     setBusy(true);
     try {
+      if (resetMode) {
+        const { error } = await supabase.auth.resetPasswordForEmail(username.trim(), {
+          redirectTo: window.location.origin + "/admin/set-password",
+        });
+        setResetMessage(error
+          ? "Permintaan gagal diproses. Coba lagi beberapa saat."
+          : "Jika akun terdaftar, periksa kotak masuk atau folder spam untuk tautan reset.");
+        return;
+      }
       const { error } = await supabase.auth.signInWithPassword({ email: username.trim(), password });
       if (error) { alert("Email atau password salah"); return; }
       const check = await supabase.rpc("admin_list_aspirations_v2");
@@ -58,6 +69,7 @@ export default function LoginPage() {
               />
             </div>
 
+            {!resetMode && <>
             <div>
               <label className="block mb-2 text-slate-300">
                 Password
@@ -76,14 +88,19 @@ export default function LoginPage() {
             </div>
 
             <button type="button" onClick={() => setVisible(!visible)} className="text-cyan-400">{visible ? "Sembunyikan password" : "Tampilkan password"}</button>
+            </>}
             <button
               disabled={busy}
               type="submit"
               className="w-full bg-gradient-to-r from-blue-600 to-cyan-500 py-4 rounded-xl font-bold text-white hover:opacity-90 transition"
             >
-              🚀 Login
+              {busy ? "Memproses…" : resetMode ? "Kirim tautan reset" : "Login"}
             </button>
           </form>
+          <p role="status" className="mt-3 text-sm text-slate-300">{resetMessage}</p>
+          <button type="button" disabled={busy} onClick={() => { setResetMode(!resetMode); setResetMessage(""); setPassword(""); }} className="mt-3 text-cyan-400">
+            {resetMode ? "Kembali ke login" : "Lupa password?"}
+          </button>
 
 
         </div>

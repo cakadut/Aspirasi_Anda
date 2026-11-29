@@ -18,13 +18,13 @@ export default function SetAdminPassword() {
     const params = new URLSearchParams(window.location.hash.slice(1));
     const access_token = params.get("access_token");
     const refresh_token = params.get("refresh_token");
-    if (params.get("type") !== "invite" || !access_token || !refresh_token) {
-      setMessage("Tautan undangan tidak valid atau kedaluwarsa. Minta admin mengirim ulang.");
+    if (!(["invite", "recovery"].includes(params.get("type") ?? "")) || !access_token || !refresh_token) {
+      setMessage("Tautan email tidak valid atau kedaluwarsa. Minta tautan baru.");
       return;
     }
     inviteClient.auth.setSession({ access_token, refresh_token }).then(({ error }) => {
       if (error) {
-        setMessage("Tautan undangan tidak valid atau kedaluwarsa.");
+        setMessage("Tautan email tidak valid atau kedaluwarsa.");
         return;
       }
       window.history.replaceState(null, "", window.location.pathname);
@@ -43,7 +43,7 @@ export default function SetAdminPassword() {
     try {
       const { error } = await inviteClient.auth.updateUser({ password });
       if (error) {
-        setMessage("Password gagal disimpan. Gunakan password yang lebih kuat atau minta undangan baru.");
+        setMessage("Password gagal disimpan. Gunakan password yang lebih kuat atau minta tautan baru.");
         return;
       }
       await inviteClient.auth.signOut({ scope: "local" });
@@ -54,7 +54,7 @@ export default function SetAdminPassword() {
   }
 
   return <main className="mx-auto max-w-md space-y-4 p-6 text-white">
-    <h1 className="text-2xl font-bold">Buat password admin</h1>
+    <h1 className="text-2xl font-bold">Atur password admin</h1>
     {ready && <form onSubmit={save} className="space-y-4">
       <label className="block">Password baru
         <input className="mt-1 w-full rounded-xl bg-slate-800 p-3" type="password" autoComplete="new-password" required minLength={8} value={password} onChange={event => setPassword(event.target.value)} />
