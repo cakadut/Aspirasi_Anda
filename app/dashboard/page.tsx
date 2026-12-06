@@ -1,22 +1,82 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatSubmittedAt } from "@/lib/format-submitted-at";
 import { supabase } from "@/lib/supabase";
 
+const PAGE_SIZE = 6;
+const statuses = [
+  ["submit", "Baru"],
+  ["diterima", "Diterima"],
+  ["diproses", "Diproses"],
+  ["selesai", "Selesai"],
+  ["ditolak", "Ditolak"],
+] as const;
+
+type Aspiration = {
+  ticket_code: string;
+  title: string;
+  status: string;
+  submitted_at: string | null;
+  category: string | null;
+  public_progress: string | null;
+  display_name: string | null;
+  faculty_program: string | null;
+  description: string | null;
+};
+
 export default function DashboardPage() {
-  const [data, setData] = useState<any[]>([]);
-  const [filtered, setFiltered] = useState<any[]>([]);
+  const [data, setData] = useState<Aspiration[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("SEMUA");
+  const [expandStatuses, setExpandStatuses] = useState(false);
+  const [page, setPage] = useState(1);
   const [lastTicket, setLastTicket] = useState<{ code: string; status?: string } | null>(null);
-  const [selected, setSelected] = useState<any>(null);
+  const [selected, setSelected] = useState<Aspiration | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
-    loadData();
+    const controller = new AbortController();
+
+    async function loadData() {
+      const records: Aspiration[] = [];
+      const batchSize = 500;
+
+      for (let offset = 0; ; offset += batchSize) {
+        const { data, error } = await supabase
+          .from("public_aspirations")
+          .select("ticket_code,title,category,status,submitted_at,public_progress,display_name,faculty_program,description")
+          .order("submitted_at", { ascending: false })
+          .order("ticket_code", { ascending: false })
+          .range(offset, offset + batchSize - 1)
+          .abortSignal(controller.signal)
+          .returns<Aspiration[]>();
+
+        if (controller.signal.aborted) return;
+        if (error) {
+          setLoadFailed(true);
+          setLoading(false);
+          return;
+        }
+
+        records.push(...data);
+        if (data.length < batchSize) break;
+      }
+
+      setData(records);
+      setLoading(false);
+    }
+
+    void loadData();
+    return () => controller.abort();
   }, []);
+
+  useEffect(() => {
+    if (selected) dialog.current?.showModal();
+  }, [selected]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -44,66 +104,20 @@ export default function DashboardPage() {
     return () => controller.abort();
   }, []);
 
-  useEffect(() => {
-    let result = [...data];
-
-    if (statusFilter !== "SEMUA") {
-      result = result.filter(
-        (item) => item.status === statusFilter
-      );
-    }
-
-    if (search) {
-      result = result.filter(
-        (item) =>
-          item.title
-            ?.toLowerCase()
-            .includes(search.toLowerCase()) ||
-          item.ticket_code
-            ?.toLowerCase()
-            .includes(search.toLowerCase())
-      );
-    }
-
-    setFiltered(result);
-  }, [search, statusFilter, data]);
-
-  async function loadData() {
-    setLoading(true);
-
-    const { data, error } = await supabase
-      .from("public_aspirations")
-      .select("ticket_code,title,category,status,submitted_at,updated_at,public_progress,display_name,faculty_program,description")
-      .order("submitted_at", { ascending: false });
-
-    if (!error) {
-      setData(data || []);
-      setFiltered(data || []);
-    }
-
-    setLoading(false);
-  }
-
-  const total = data.length;
-  const baru = data.filter(
-    (x) => x.status === "submit"
-  ).length;
-
-  const proses = data.filter(
-    (x) => x.status === "diproses"
-  ).length;
-
-  const klarifikasi = data.filter(
-    (x) => x.status === "diterima"
-  ).length;
-
-  const selesai = data.filter(
-    (x) => x.status === "selesai"
-  ).length;
-
-  const ditolak = data.filter(
-    (x) => x.status === "ditolak"
-  ).length;
+  const term = search.trim().toLowerCase();
+  const filtered = data.filter((item) =>
+    (statusFilter === "SEMUA" || item.status === statusFilter) &&
+    (item.title?.toLowerCase().includes(term) || item.ticket_code?.toLowerCase().includes(term)),
+  );
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pageItems = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const counts = new Map(statuses.map(([value]) => [value, data.filter((item) => item.status === value).length]));
+  const summary = [
+    ["Dipublikasikan", data.length],
+    ["Dalam tindak lanjut", data.filter((item) => !["selesai", "ditolak"].includes(item.status)).length],
+    ["Selesai", counts.get("selesai") ?? 0],
+  ] as const;
 
   const badgeColor = (status: string) => {
     switch (status) {
@@ -125,11 +139,11 @@ export default function DashboardPage() {
   };
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 text-white p-6">
-      <div className="max-w-7xl mx-auto">
+    <main className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 text-white px-4 py-8 sm:px-6">
+      <div className="max-w-5xl mx-auto">
         <div className="mb-8">
           <h1 className="text-5xl font-extrabold">
-            📊 Dashboard Aspirasi
+            Dashboard Aspirasi
           </h1>
 
           <p className="text-slate-400 mt-3">
@@ -160,51 +174,28 @@ export default function DashboardPage() {
           </section>
         )}
 
-        {/* Statistik */}
-
-        <div className="grid xl:grid-cols-6 lg:grid-cols-3 md:grid-cols-2 gap-4 mb-8">
-          <div className="bg-blue-700 rounded-3xl p-6 shadow-xl">
-            <div>Total Aspirasi</div>
-            <div className="text-4xl font-bold mt-2">
-              {total}
+        {!loading && !loadFailed && (
+          <section aria-label="Ringkasan aspirasi publik" className="mb-8">
+            <div className="grid grid-cols-3 gap-2 sm:gap-4">
+              {summary.map(([label, count]) => (
+                <div key={label} className="rounded-2xl border border-slate-800 bg-slate-900 p-3 sm:p-5">
+                  <p className="text-xs text-slate-300 sm:text-sm">{label}</p>
+                  <p className="mt-1 text-2xl font-bold tabular-nums text-yellow-300 sm:text-4xl">{count}</p>
+                </div>
+              ))}
             </div>
-          </div>
-
-          <div className="bg-cyan-600 rounded-3xl p-6 shadow-xl">
-            <div>Status Baru</div>
-            <div className="text-4xl font-bold mt-2">
-              {baru}
-            </div>
-          </div>
-
-          <div className="bg-yellow-500 rounded-3xl p-6 shadow-xl">
-            <div>Diproses</div>
-            <div className="text-4xl font-bold mt-2">
-              {proses}
-            </div>
-          </div>
-
-          <div className="bg-orange-600 rounded-3xl p-6 shadow-xl">
-            <div>Diterima</div>
-            <div className="text-4xl font-bold mt-2">
-              {klarifikasi}
-            </div>
-          </div>
-
-          <div className="bg-green-600 rounded-3xl p-6 shadow-xl">
-            <div>Selesai</div>
-            <div className="text-4xl font-bold mt-2">
-              {selesai}
-            </div>
-          </div>
-
-          <div className="bg-red-600 rounded-3xl p-6 shadow-xl">
-            <div>Ditolak</div>
-            <div className="text-4xl font-bold mt-2">
-              {ditolak}
-            </div>
-          </div>
-        </div>
+            <button type="button" aria-expanded={expandStatuses} aria-controls="public-status-breakdown" className="mt-1 text-sm font-semibold text-yellow-300" onClick={() => setExpandStatuses(!expandStatuses)}>
+              {expandStatuses ? "Sembunyikan rincian status" : "Lihat rincian status"}
+            </button>
+            <dl id="public-status-breakdown" hidden={!expandStatuses} className="rounded-xl border border-slate-800 bg-slate-900 px-4 py-2">
+              {statuses.map(([value, label]) => (
+                <div key={value} className="flex justify-between gap-3 border-b border-slate-800 py-2 last:border-0">
+                  <dt>{label}</dt><dd className="tabular-nums">{counts.get(value)}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        )}
 
         {/* Filter */}
 
@@ -214,35 +205,19 @@ export default function DashboardPage() {
               type="text"
               placeholder="Cari nomor tiket atau judul aspirasi..."
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              aria-label="Cari aspirasi"
+              onChange={(e) => { setSearch(e.target.value); setPage(1); }}
               className="bg-slate-800 rounded-xl px-4 py-3 outline-none border border-slate-700"
             />
 
             <select
               value={statusFilter}
-              onChange={(e) =>
-                setStatusFilter(e.target.value)
-              }
+              aria-label="Filter status"
+              onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
               className="bg-slate-800 rounded-xl px-4 py-3 border border-slate-700"
             >
-              <option value="SEMUA">
-                Semua Status
-              </option>
-              <option value="submit">
-                Submit
-              </option>
-              <option value="diproses">
-                Diproses
-              </option>
-              <option value="diterima">
-                Diterima
-              </option>
-              <option value="selesai">
-                Selesai
-              </option>
-              <option value="ditolak">
-                Ditolak
-              </option>
+              <option value="SEMUA">Semua status</option>
+              {statuses.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
           </div>
         </div>
@@ -253,8 +228,10 @@ export default function DashboardPage() {
           <div className="bg-slate-900 rounded-3xl p-10 text-center">
             Memuat data...
           </div>
+        ) : loadFailed ? (
+          <p role="alert" className="rounded-2xl border border-slate-800 bg-slate-900 p-5">Aspirasi gagal dimuat. Muat ulang halaman untuk mencoba lagi.</p>
         ) : (
-          <div className="space-y-5">
+          <div className="space-y-3">
             {filtered.length === 0 && (
               <div className="bg-slate-900 border border-slate-800 rounded-3xl p-10 text-center">
                 <div className="text-6xl mb-4">
@@ -272,51 +249,61 @@ export default function DashboardPage() {
               </div>
             )}
 
-            {filtered.map((item) => (
-              <div
+            {pageItems.map((item) => (
+              <button
+                type="button"
                 key={item.ticket_code}
                 onClick={() => setSelected(item)}
-                className="cursor-pointer bg-slate-900 border border-slate-800 rounded-3xl p-6 hover:border-cyan-500 hover:shadow-xl transition-all"
+                className="block w-full cursor-pointer rounded-2xl border border-slate-800 bg-slate-900 p-4 text-left transition-colors hover:border-yellow-400 sm:p-5"
               >
-                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 md:gap-4">
-                  <div className="min-w-0 break-words">
-                    <h2 className="text-2xl font-bold">
-                      {item.title}
-                    </h2>
+                <span className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 md:gap-4">
+                  <span className="min-w-0 break-words">
+                    <span className="block text-base font-semibold sm:text-lg">{item.title}</span>
 
-                    <div className="text-slate-400 mt-2">
-                      Nomor Tiket :
-                      {" "}
-                      {item.ticket_code}
-                    </div>
+                    <span className="mt-1 block text-sm text-slate-400">
+                      {[item.category, item.ticket_code].filter(Boolean).join(" · ")}
+                    </span>
 
-                  </div>
+                  </span>
 
                   <span
                     className={`${badgeColor(
                       item.status
                     )} justify-self-end whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold`}
                   >
-                    {item.status}
+                    {statuses.find(([value]) => value === item.status)?.[1] ?? item.status}
                   </span>
-                </div>
-              </div>
+                </span>
+              </button>
             ))}
+            {filtered.length > 0 && (
+              <nav aria-label="Halaman aspirasi" className="flex flex-wrap items-center justify-between gap-2 pt-2">
+                <span aria-live="polite" className="text-sm text-slate-300">
+                  {(currentPage - 1) * PAGE_SIZE + 1}–{Math.min(currentPage * PAGE_SIZE, filtered.length)} dari {filtered.length} aspirasi
+                </span>
+                {totalPages > 1 && (
+                  <div className="flex gap-2">
+                    <button className="rounded-lg border border-slate-700 px-3 disabled:opacity-40" type="button" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>Sebelumnya</button>
+                    <button className="rounded-lg border border-slate-700 px-3 disabled:opacity-40" type="button" disabled={currentPage === totalPages} onClick={() => setPage(currentPage + 1)}>Berikutnya</button>
+                  </div>
+                )}
+              </nav>
+            )}
           </div>
         )}
 
         {/* Modal Detail */}
 
         {selected && (
-          <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
+          <dialog ref={dialog} onClose={() => setSelected(null)} aria-labelledby="aspiration-detail-title" className="m-auto w-[calc(100%-2rem)] max-w-3xl rounded-3xl bg-transparent p-0 text-white backdrop:bg-black/80">
             <div className="bg-slate-900 border border-slate-700 max-w-4xl w-full rounded-3xl p-6 max-h-[90vh] overflow-y-auto">
               <div className="flex justify-between items-center mb-6">
-                <h2 className="text-3xl font-bold">
+                <h2 id="aspiration-detail-title" className="text-xl font-bold sm:text-3xl">
                   Detail Aspirasi
                 </h2>
 
                 <button
-                  onClick={() => setSelected(null)}
+                  onClick={() => dialog.current?.close()}
                   className="bg-red-600 hover:bg-red-500 px-4 py-2 rounded-xl font-semibold"
                 >
                   Tutup
@@ -336,7 +323,7 @@ export default function DashboardPage() {
                     Tanggal
                   </div>
                   <div>
-                    {formatSubmittedAt(selected.submitted_at)}
+                    {selected.submitted_at ? formatSubmittedAt(selected.submitted_at) : "—"}
                   </div>
                 </div>
 
@@ -362,7 +349,6 @@ export default function DashboardPage() {
                   <div className="whitespace-pre-wrap break-words">{selected.description || "—"}</div>
                 </div>
 
-                
 
                 <div>
                   <div className="text-slate-400">
@@ -371,7 +357,6 @@ export default function DashboardPage() {
                   <div>{selected.category}</div>
                 </div>
 
-                
 
                 <div>
                   <div className="text-slate-400">
@@ -398,10 +383,9 @@ export default function DashboardPage() {
                   </div>
                 </div>
 
-               
               </div>
             </div>
-          </div>
+          </dialog>
         )}
       </div>
     </main>
