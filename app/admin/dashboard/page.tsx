@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
@@ -125,13 +126,17 @@ export default function DashboardPage() {
             </p>
           </div>
 
-          <button onClick={async()=>{await supabase.auth.signOut();window.location.replace("/admin/login");}} className="bg-slate-700 px-5 py-3 rounded-xl">Keluar</button>
-          <button
-            onClick={loadData}
-            className="bg-cyan-600 hover:bg-cyan-500 px-5 py-3 rounded-xl font-semibold"
-          >
-            Refresh
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link href="/admin/laporan" className="inline-flex min-h-11 items-center rounded-xl bg-yellow-400 px-4 font-semibold text-slate-950">
+              Laporan &amp; Analitik
+            </Link>
+            <button onClick={loadData} className="rounded-xl border border-slate-700 px-4 font-semibold">
+              Muat ulang
+            </button>
+            <button onClick={async () => { await supabase.auth.signOut(); window.location.replace("/admin/login"); }} className="rounded-xl bg-slate-700 px-4">
+              Keluar
+            </button>
+          </div>
         </div>
 
         <div className="grid md:grid-cols-4 gap-4 mb-8">

@@ -67,3 +67,11 @@ input, select, textarea { max-width: 100%; }
 
 /* Fakultas Teknik identity */
 .text-cyan-400,.text-cyan-300{color:#ffdd00!important}.bg-cyan-600,.bg-cyan-500{background-color:#ffdd00!important;color:#111827!important}.hover\:bg-cyan-500:hover{background-color:#facc15!important}.from-cyan-400{--tw-gradient-from:#ffdd00!important}.to-blue-500{--tw-gradient-to:#f59e0b!important}.az-primary{color:#111827}.az-trust{background:linear-gradient(120deg,#182235,#30260d)}
+
+@media print {
+  body:has(.admin-report) { background: white; color: #0f172a; min-height: auto; }
+  body:has(.admin-report) :is(.campus-nav, footer, .report-controls) { display: none !important; }
+  .admin-report { padding: 0; max-width: none; }
+  .admin-report .report-card { background: white; border-color: #cbd5e1; break-inside: avoid; print-color-adjust: exact; }
+  .admin-report :is(.text-slate-300, .text-slate-400, .text-yellow-300) { color: #334155; }
+}
